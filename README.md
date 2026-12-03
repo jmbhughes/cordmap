@@ -1,5 +1,4 @@
 # cordmap
-⚠️CAUTION: this repo is still under heavy development⚠️
 
 Tools for **CO**mprehensive **R**apid **D**igest maps for space weather.
 
