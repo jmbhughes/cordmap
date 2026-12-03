@@ -112,15 +112,15 @@ def composite(channel, t0, t1, return_n=False):
 
 
 
-L2_ROOT = "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/goes16/l2/data/"
+L2_ROOT = "https://data.ngdc.noaa.gov/platforms/solar-space-observing-satellites/goes/{sat}/l2/data/"
 L2_PRODUCTS = {"94": "suvi-l2-ci094", "131": "suvi-l2-ci131", "171": "suvi-l2-ci171",
                "195": "suvi-l2-ci195", "284": "suvi-l2-ci284", "304": "suvi-l2-ci304"}
-L2_RE = re.compile(r'href="(dr_suvi-l2-[a-z0-9]+_g16_s(\d{8}T\d{6})Z_[^"]+\.fits)"')
+L2_RE = re.compile(r'href="(d[nr]_suvi-l2-[a-z0-9]+_g\d\d_s(\d{8}T\d{6})Z_[^"]+\.fits)"')
 
 
-def l2_nearest(channel, when, max_offset=dt.timedelta(minutes=30)):
-    """Download the GOES-16 L2 composite nearest in time; returns (path, start time)."""
-    url = f"{L2_ROOT}{L2_PRODUCTS[channel]}/{when:%Y/%m/%d}/"
+def l2_nearest(channel, when, max_offset=dt.timedelta(minutes=30), satellite="goes16"):
+    """Download the L2 composite nearest in time (goes16, goes18 or goes19); returns (path, start time)."""
+    url = f"{L2_ROOT.format(sat=satellite)}{L2_PRODUCTS[channel]}/{when:%Y/%m/%d}/"
     if url not in _listing_cache:
         html = _get(url)
         _listing_cache[url] = sorted((dt.datetime.strptime(t, "%Y%m%dT%H%M%S"), url + n) for n, t in L2_RE.findall(html))
@@ -133,11 +133,11 @@ def l2_nearest(channel, when, max_offset=dt.timedelta(minutes=30)):
     return fetch(u), t
 
 
-def l2_cube(when):
+def l2_cube(when, satellite="goes16"):
     """Return a (1280, 1280, 6) cube of L2 composites, the 195 header, and the solar radius in pixels."""
     imgs, header = [], None
     for ch in L2_PRODUCTS:
-        path, _ = l2_nearest(ch, when)
+        path, _ = l2_nearest(ch, when, satellite=satellite)
         with fits.open(path) as h:
             hdu = h[1]
             imgs.append(hdu.data.astype(np.float32))
